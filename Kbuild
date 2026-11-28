@@ -6,12 +6,8 @@ ifeq ($(KGSL_PATH),)
 KGSL_PATH=$(src)
 endif
 
-# If we're not GVM and not in an Android tree, select KGSL config
-ifeq ($(CONFIG_QTI_QUIN_GVM),)
-	ifeq ($(ANDROID_BUILD_TOP),)
-		CONFIG_QCOM_KGSL = m
-	endif
-endif
+# This branch builds the joan out-of-tree driver in Android and standalone.
+CONFIG_QCOM_KGSL := m
 
 include $(KGSL_PATH)/config/gki_k2c.conf
 
@@ -83,7 +79,7 @@ ifeq ($(CONFIG_ARCH_SM6150), y)
 	subdir-ccflags-y += $(LE_EXTRA_CFLAGS)
 endif
 
-ccflags-y += -I$(KGSL_PATH) -I$(KGSL_PATH)/include/linux -I$(KGSL_PATH)/include -I$(KERNEL_SRC)/drivers/devfreq
+ccflags-y += -I$(KGSL_PATH) -I$(KGSL_PATH)/include/linux -I$(KGSL_PATH)/include -I$(srctree)/drivers/devfreq
 
 obj-$(CONFIG_QCOM_KGSL) += msm_kgsl.o
 
