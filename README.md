@@ -5,7 +5,7 @@ This fork ports Qualcomm's open KGSL driver to the LG V30 (MSM8998, Adreno
 
 | Branch | Kernel | Status |
 |---|---|---|
-| `joan-7.3` | Linux 7.3 | current: OpenGL ES 3.2 (`V@0490.0`) and Vulkan 1.1.128, six consecutive sleep/wake/unlock cycles, RGB565 scanout colours fixed |
+| `joan-7.3` | Linux 7.3 | current experimental Android 17 stack: GLES 3.2 (`V@0490.0`), Vulkan 1.1.128, RGB565 fix and limited sleep/wake validation; intermittent reboots remain open |
 | `joan-6.18` | Linux 6.18 | earlier bring-up, kept for reference |
 
 Pair it with [ion_legacy](https://github.com/kernel86-64/ion_legacy), which
@@ -25,17 +25,37 @@ Changes on top of the upstream driver:
 Build against an Android kernel tree:
 
 ```sh
-make -C <kernel> M=$PWD O=<kernel-out> ARCH=arm64 LLVM=1 modules
+make -C "$KERNEL_SRC" O="$KERNEL_OUT" M="$PWD" MO="$MODULE_OUT" \
+    ARCH=arm64 LLVM=1 modules
 ```
 
-The LineageOS device tree does not build this module by default yet; the test
-device currently loads it separately. See
-[android_device_lge_joan](https://github.com/kernel86-64/android_device_lge_joan)
-for the port itself.
+As of 2026-11-29 the
+[device tree](https://github.com/kernel86-64/android_device_lge_joan) builds and
+installs this module by default using Lineage `TARGET_KERNEL_EXT_MODULES` and
+`MO` output directories under `out/.../KERNEL_OBJ/external`. Its source is synced
+at `device/lge/joan/modules/kgsl_joan`; `CONFIG_QCOM_KGSL=m` remains valid inside
+an Android build, and devfreq headers are resolved from the kernel source tree.
+Use a configured matching kernel/toolchain for the standalone command above.
+Preserve out/ccache and inspect a dry run before compiling.
+
+The working userspace is Qualcomm allocator 2.0/mapper 2.1 plus joan HWC3 and
+legacy-gralloc-enabled libui. KGSL does not supply these blobs or a compositor.
+The current phone boots without scratch/overlayfs; old overlays are not a
+required part of this stack and can hide incompatible files after an update.
+
+Intermittent reboots, historically about every 30 minutes to two hours, have
+not been diagnosed. GPU hangs are a hypothesis, not a confirmed cause or a
+solved problem. Host dmesg/logcat capture is ongoing. Six successful historical
+sleep/wake/unlock cycles are limited validation, not proof of long-term suspend
+or power stability. Native QHD/FHD resolution work belongs to the panel/MSM DSI
+and device density configuration, not this KGSL driver.
 
 ---
 
-# KGSL (Kernel Graphics Support Layer) Driver
+## Upstream KGSL reference
+
+The following upstream integration notes describe the original Qualcomm driver.
+Use the joan device-tree integration above for this port.
 
 This repository contains the source code of KGSL driver for the Adreno family
 of GPUs. Required to use hardware accelerated OpenGL, compute and Vulkan on
@@ -47,11 +67,11 @@ KGSL is responsible for:
 - GPU Power management
 - Providing debug and profiling interface to userspace
 
-# Branches
+### Upstream branches
 
-Primary development branch: gfx-kernel.le.0.0
+Original upstream development branch: gfx-kernel.le.0.0
 
-# How-to-Build
+### Upstream Yocto build
 
 This source code can be built using recipe file related to kgsl in meta-qcom
 project, which is designed for Qualcomm-based platforms.
@@ -65,10 +85,10 @@ Steps for compilation:
 - Compile the project. Please refer to the README.md file provided in the
   meta-qcom repository.
 
-# Getting in Contact
+### Getting in contact
 
 Problems specific to the KGSL driver can be reported in the Issues section of
 this repository.
 
-# License
+### License
 This driver is released under the GPL-2.0 license. See LICENSE.txt for details.
