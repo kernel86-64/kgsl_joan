@@ -5,6 +5,7 @@
  */
 
 #include <linux/clk/qcom.h>
+#include <linux/clk-provider.h>
 #include <linux/delay.h>
 #include <linux/firmware.h>
 #include <linux/of.h>
@@ -2532,6 +2533,24 @@ static void a5xx_power_stats(struct adreno_device *adreno_dev,
 		&busy->bif_starved_ram);
 }
 
+/*
+ * The common dispatcher queries GX before fault diagnostics and reset. A5xx
+ * has no GMU-owned GX state, so use the clock and the legacy power backend.
+ * Do not read GPU registers to decide whether register access is safe.
+ */
+static bool a5xx_gx_is_on(struct adreno_device *adreno_dev)
+{
+	struct kgsl_pwrctrl *pwr = &KGSL_DEVICE(adreno_dev)->pwrctrl;
+
+	if (!__clk_is_enabled(pwr->grp_clks[0]))
+		return false;
+
+	if (pwr->gx_pd)
+		return kgsl_genpd_is_enabled(pwr->gx_pd);
+
+	return pwr->gx_regulator && regulator_is_enabled(pwr->gx_regulator) > 0;
+}
+
 const struct adreno_gpudev adreno_a5xx_gpudev = {
 	.reg_offsets = a5xx_register_offsets,
 	.probe = a5xx_probe,
@@ -2552,4 +2571,5 @@ const struct adreno_gpudev adreno_a5xx_gpudev = {
 	.ringbuffer_submitcmd = a5xx_ringbuffer_submitcmd,
 	.is_hw_collapsible = a5xx_is_hw_collapsible,
 	.power_stats = a5xx_power_stats,
+	.gx_is_on = a5xx_gx_is_on,
 };
