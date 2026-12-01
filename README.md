@@ -43,12 +43,21 @@ legacy-gralloc-enabled libui. KGSL does not supply these blobs or a compositor.
 The current phone boots without scratch/overlayfs; old overlays are not a
 required part of this stack and can hide incompatible files after an update.
 
-Intermittent reboots, historically about every 30 minutes to two hours, have
-not been diagnosed. GPU hangs are a hypothesis, not a confirmed cause or a
-solved problem. Host dmesg/logcat capture is ongoing. Six successful historical
-sleep/wake/unlock cycles are limited validation, not proof of long-term suspend
-or power stability. Native QHD/FHD resolution work belongs to the panel/MSM DSI
-and device density configuration, not this KGSL driver.
+On 2026-12-01, GPU hangs were followed by a NULL-PC kernel Oops on the test
+phone, including with the normal 1555-MHz DDR ceiling. The A5xx function table
+was missing `gx_is_on`, which `dispatcher_do_fault()` calls unconditionally
+through `adreno_gx_is_on()`. The old installed ELF has a zero callback slot
+without a relocation. This branch now supplies the callback using clock and
+GX power-domain/regulator state, without reading powered-off GPU registers.
+The module compiled against the matching 7.3 tree and Android booted with the
+fixed module loaded on #44-k64. Recovery after a real hang and the cause of the
+original hardware hang still need validation; this is not a claim that all
+intermittent reboots are fixed. Host dmesg/logcat capture is ongoing.
+
+Six successful historical sleep/wake/unlock cycles are limited validation,
+not proof of long-term suspend or power stability. Native QHD/FHD resolution
+work belongs to the panel/MSM DSI and device density configuration, not this
+KGSL driver.
 
 ---
 
