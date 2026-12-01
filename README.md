@@ -50,9 +50,14 @@ through `adreno_gx_is_on()`. The old installed ELF has a zero callback slot
 without a relocation. This branch now supplies the callback using clock and
 GX power-domain/regulator state, without reading powered-off GPU registers.
 The module compiled against the matching 7.3 tree and Android booted with the
-fixed module loaded on #44-k64. Recovery after a real hang and the cause of the
-original hardware hang still need validation; this is not a claim that all
-intermittent reboots are fixed. Host dmesg/logcat capture is ongoing.
+fixed module loaded on #44-k64. Live recovery was then observed on a real GPU
+fault (`t=583.29s`, `RBBM: GPC error` on `com.android.systemui`): KGSL did not
+Oops, captured a full 1.2 MiB GPU snapshot (`fe300000++0x992e4`), reset the
+GPU, replayed context 10 (`policy 2`), and continued running without rebooting
+(verified through 30 additional UI animation cycles with zero new faults). All
+other missing A5xx `adreno_gpudev` callbacks in common/A5xx paths are
+NULL-guarded. The root cause of the intermittent hardware `GPC error` / `GPU
+hang` itself remains open for further snapshot analysis.
 
 Six successful historical sleep/wake/unlock cycles are limited validation,
 not proof of long-term suspend or power stability. Native QHD/FHD resolution
