@@ -212,6 +212,42 @@ void kgsl_pwrscale_governor_enable(struct kgsl_device *device)
 }
 
 /*
+ * kgsl_devfreq_freq_to_level - round a devfreq request to a power level
+ * @pwr: kgsl_pwrctrl structure for the device
+ * @freq: requested frequency in Hz
+ * @flags: devfreq flags, see devfreq_recommended_opp()
+ *
+ * msm-adreno-tz only ever asks for table frequencies, but the generic
+ * governors do not: simple_ondemand scales busy time by the current clock,
+ * and the user, power HAL and thermal limits are PM QoS values in kHz
+ * (710000097 Hz arrives as 710000000). Round like devfreq_recommended_opp():
+ * to the slowest level at or above @freq, or, when @freq is an upper bound
+ * (DEVFREQ_FLAG_LEAST_UPPER_BOUND), to the fastest level at or below it,
+ * falling back to the nearest end of the table. Compare in kHz so a QoS
+ * limit selects the level it was written for.
+ *
+ * pwrlevels[] runs from the fastest (0) to the slowest level.
+ */
+static int kgsl_devfreq_freq_to_level(struct kgsl_pwrctrl *pwr,
+		unsigned long freq, u32 flags)
+{
+	unsigned long khz = freq / 1000;
+	int i;
+
+	if (flags & DEVFREQ_FLAG_LEAST_UPPER_BOUND) {
+		for (i = 0; i < pwr->num_pwrlevels; i++)
+			if (pwr->pwrlevels[i].gpu_freq / 1000 <= khz)
+				return i;
+		return pwr->num_pwrlevels - 1;
+	}
+
+	for (i = pwr->num_pwrlevels - 1; i >= 0; i--)
+		if (pwr->pwrlevels[i].gpu_freq / 1000 >= khz)
+			return i;
+	return 0;
+}
+
+/*
  * kgsl_devfreq_target - devfreq_dev_profile.target callback
  * @dev: see devfreq.h
  * @freq: see devfreq.h
@@ -228,7 +264,6 @@ static int kgsl_devfreq_target(struct device *dev, unsigned long *freq, u32 flag
 	struct kgsl_device *device = dev_get_drvdata(dev);
 	struct kgsl_pwrctrl *pwr;
 	int level;
-	unsigned int i;
 	unsigned long cur_freq, rec_freq;
 	struct kgsl_pwrscale *pwrscale = &device->pwrscale;
 
@@ -260,11 +295,7 @@ static int kgsl_devfreq_target(struct device *dev, unsigned long *freq, u32 flag
 
 	/* If the governor recommends a new frequency, update it here */
 	if (rec_freq != cur_freq) {
-		for (i = 0; i < pwr->num_pwrlevels; i++)
-			if (rec_freq == pwr->pwrlevels[i].gpu_freq) {
-				level = i;
-				break;
-			}
+		level = kgsl_devfreq_freq_to_level(pwr, rec_freq, flags);
 		if (level != pwr->active_pwrlevel)
 			kgsl_pwrctrl_pwrlevel_change(device, level);
 	}
