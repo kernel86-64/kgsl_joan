@@ -1601,7 +1601,7 @@ static int kgsl_pwrctrl_probe_cx_gdsc(struct kgsl_device *device, struct platfor
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 
-	if (of_property_read_bool(pdev->dev.of_node, "power-domains")) {
+	if (of_property_present(pdev->dev.of_node, "power-domains")) {
 		/* Get virtual device handle for CX GDSC to control it */
 		struct device *cx_pd = dev_pm_domain_attach_by_name(&pdev->dev, "cx");
 
@@ -1638,7 +1638,7 @@ static int kgsl_pwrctrl_probe_gx_gdsc(struct kgsl_device *device, struct platfor
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 
-	if (of_property_read_bool(pdev->dev.of_node, "power-domains")) {
+	if (of_property_present(pdev->dev.of_node, "power-domains")) {
 		/* Get virtual device handle for GX GDSC to control it */
 		struct device *gx_pd = dev_pm_domain_attach_by_name(&pdev->dev, "gx");
 
@@ -2152,7 +2152,7 @@ int kgsl_pwrctrl_init(struct kgsl_device *device)
 		"power-domain-names", "cx") >= 0)
 		kgsl_pwrctrl_probe_cx_gdsc(device, gmu_wrapper_pdev);
 
-	if (of_property_read_bool(pdev->dev.of_node, "vdd-supply") ||
+	if (of_property_present(pdev->dev.of_node, "vdd-supply") ||
 		(of_property_match_string(pdev->dev.of_node,
 		"power-domain-names", "gx") >= 0))
 		kgsl_pwrctrl_probe_gx_gdsc(device, pdev);
