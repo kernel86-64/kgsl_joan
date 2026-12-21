@@ -757,7 +757,7 @@ static inline void kgsl_gpu_governor_cleanup(void)
 }
 
 struct devfreq_simple_ondemand_data ondemand_data = {
-	.upthreshold = 50,
+	.upthreshold = 30,
 	.downdifferential = 10,
 };
 
@@ -853,7 +853,7 @@ static int kgsl_pwrscale_governor_init(struct kgsl_device *device, struct platfo
 		pwrscale->freq_table[i] = pwr->pwrlevels[i].gpu_freq;
 
 	if (!strcmp(governor, "simple_ondemand")) {
-		gpu_profile->profile.polling_ms = 50;
+		gpu_profile->profile.polling_ms = 10;
 		data = &ondemand_data;
 	} else if (!strcmp(governor, "msm-adreno-tz")) {
 		gpu_profile->profile.polling_ms = 10;

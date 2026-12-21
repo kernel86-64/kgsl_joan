@@ -2397,8 +2397,32 @@ static int kgsl_pwrctrl_enable(struct kgsl_device *device)
 {
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	int level, status;
+	s32 min_khz;
 
 	level = pwr->default_pwrlevel;
+
+	/*
+	 * Honor any active devfreq/PM QoS minimum frequency request (e.g.
+	 * PowerHAL INTERACTION/LAUNCH boosts) immediately on slumber wake,
+	 * instead of dropping back to default_pwrlevel until the next devfreq
+	 * poll tick.
+	 */
+	min_khz = dev_pm_qos_read_value(&device->pdev->dev,
+					DEV_PM_QOS_MIN_FREQUENCY);
+	if (min_khz > 0) {
+		int i;
+
+		for (i = pwr->num_pwrlevels - 1; i >= 0; i--) {
+			if (pwr->pwrlevels[i].gpu_freq / 1000 >=
+			    (unsigned long)min_khz) {
+				if (i < level)
+					level = i;
+				break;
+			}
+		}
+		if (i < 0)
+			level = 0;
+	}
 
 	kgsl_pwrctrl_pwrlevel_change(device, level);
 
